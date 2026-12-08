@@ -87,3 +87,22 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .stimm-status.fehlt { background: rgba(255,75,75,.12); border: 2px solid var(--rot); }
 .anleitung { text-align: left; font-size: .88rem; background: var(--karte); border: 1px solid var(--rand); border-radius: 12px; padding: .7rem .8rem; }
 </style>`);
+
+// Audio-Ausgang wach halten: Bluetooth-Kopfhörer und manche Lautsprecher
+// verschlucken sonst den ersten Laut („Ciao“ → „…iao“).
+let audioCtx = null;
+function audioWecken() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      g.gain.value = 0.00001; // praktisch unhörbar
+      osc.connect(g); g.connect(audioCtx.destination); osc.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, audioWecken, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && audioCtx) audioCtx.resume(); });
